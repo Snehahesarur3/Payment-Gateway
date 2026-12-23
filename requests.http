@@ -1,0 +1,73 @@
+### Works with the IntelliJ HTTP Client or VS Code REST Client. Change the Idempotency-Key for each NEW request.
+@base = http://localhost:8080
+@key = key_test_demo_123
+
+### 1. Create a payment (successful card) - copy "id" from the response into @paymentId below
+POST {{base}}/v1/payments
+X-Api-Key: {{key}}
+Idempotency-Key: order-1001
+Content-Type: application/json
+
+{"amount": 50000, "currency": "INR", "customerReference": "order-1001", "paymentToken": "tok_success"}
+
+### 2. Send the SAME request again: same payment comes back with Idempotent-Replayed: true
+POST {{base}}/v1/payments
+X-Api-Key: {{key}}
+Idempotency-Key: order-1001
+Content-Type: application/json
+
+{"amount": 50000, "currency": "INR", "customerReference": "order-1001", "paymentToken": "tok_success"}
+
+### 3. Same key, different amount: 422
+POST {{base}}/v1/payments
+X-Api-Key: {{key}}
+Idempotency-Key: order-1001
+Content-Type: application/json
+
+{"amount": 99900, "currency": "INR", "customerReference": "order-1001", "paymentToken": "tok_success"}
+
+@paymentId = paste-payment-id-here
+
+### 4. Capture
+POST {{base}}/v1/payments/{{paymentId}}/capture
+X-Api-Key: {{key}}
+
+### 5. Partial refund (₹200)
+POST {{base}}/v1/payments/{{paymentId}}/refunds
+X-Api-Key: {{key}}
+Idempotency-Key: refund-1001-a
+Content-Type: application/json
+
+{"amount": 20000}
+
+### 6. Get payment
+GET {{base}}/v1/payments/{{paymentId}}
+X-Api-Key: {{key}}
+
+### 7. Merchant balance (from the ledger)
+GET {{base}}/v1/merchants/me/balance
+X-Api-Key: {{key}}
+
+### 8. Bank timeout AFTER deducting money: PENDING now, AUTHORIZED after reconciliation (~30s)
+POST {{base}}/v1/payments
+X-Api-Key: {{key}}
+Idempotency-Key: order-1002
+Content-Type: application/json
+
+{"amount": 25000, "currency": "INR", "customerReference": "order-1002", "paymentToken": "tok_timeout"}
+
+### 9. Declined card
+POST {{base}}/v1/payments
+X-Api-Key: {{key}}
+Idempotency-Key: order-1003
+Content-Type: application/json
+
+{"amount": 25000, "currency": "INR", "customerReference": "order-1003", "paymentToken": "tok_declined"}
+
+### 10. Request lost before reaching the bank: PENDING now, FAILED after reconciliation
+POST {{base}}/v1/payments
+X-Api-Key: {{key}}
+Idempotency-Key: order-1004
+Content-Type: application/json
+
+{"amount": 25000, "currency": "INR", "customerReference": "order-1004", "paymentToken": "tok_lost"}

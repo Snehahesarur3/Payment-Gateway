@@ -1,0 +1,55 @@
+spring:
+  application:
+    name: payment-gateway
+
+  datasource:
+    url: jdbc:postgresql://localhost:15432/gateway
+    username: gateway
+    password: gateway
+
+  jpa:
+    hibernate:
+      ddl-auto: none        # Flyway owns the schema
+    open-in-view: false
+
+  flyway:
+    enabled: true
+
+  kafka:
+    bootstrap-servers: localhost:9092
+    producer:
+      acks: all
+      key-serializer: org.apache.kafka.common.serialization.StringSerializer
+      value-serializer: org.apache.kafka.common.serialization.StringSerializer
+      properties:
+        enable.idempotence: true
+    consumer:
+      group-id: webhook-dispatcher
+      auto-offset-reset: earliest
+      key-deserializer: org.apache.kafka.common.serialization.StringDeserializer
+      value-deserializer: org.apache.kafka.common.serialization.StringDeserializer
+
+gateway:
+  kafka:
+    topic: payment-events
+  fee-bps: 200                       # platform fee: 200 basis points = 2%
+  outbox:
+    poll-interval-ms: 1000
+    batch-size: 100
+  reconciliation:
+    interval-ms: 15000
+    stuck-after-seconds: 30          # PENDING/CREATED payments older than this get checked with the bank
+  webhook:
+    timeout-ms: 5000
+    max-attempts: 5
+    initial-backoff-ms: 2000
+
+# The demo webhook receiver fails some deliveries on purpose so you can watch retries work.
+demo:
+  webhook:
+    secret: whsec_demo_123
+    failure-rate: 0.3
+
+logging:
+  level:
+    com.example.paymentgateway: INFO

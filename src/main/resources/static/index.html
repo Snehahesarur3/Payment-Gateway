@@ -1,0 +1,506 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>PayGate · Merchant Dashboard</title>
+<style>
+  :root {
+    --bg: #f5f6f8; --card: #ffffff; --text: #16181d; --muted: #6b7280; --line: #e5e7eb;
+    --primary: #2f5bea; --primary-hover: #2449c4;
+    --blue-bg: #e8efff; --blue: #2449c4;
+    --green-bg: #e3f6ea; --green: #157347;
+    --purple-bg: #f0e9ff; --purple: #6b3fc9;
+    --amber-bg: #fff4d6; --amber: #9a6700;
+    --red-bg: #fde8e8; --red: #b42318;
+    --gray-bg: #eef0f3; --gray: #4b5563;
+  }
+  * { box-sizing: border-box; }
+  body { margin: 0; font-family: -apple-system, "Segoe UI", Roboto, Helvetica, Arial, sans-serif;
+         background: var(--bg); color: var(--text); font-size: 14px; }
+  header { display: flex; align-items: center; justify-content: space-between; gap: 16px; flex-wrap: wrap;
+           padding: 14px 28px; background: var(--card); border-bottom: 1px solid var(--line); }
+  .brand { font-weight: 700; font-size: 18px; }
+  .brand span { font-weight: 400; color: var(--muted); margin-left: 6px; font-size: 14px; }
+  header label { color: var(--muted); display: flex; align-items: center; gap: 8px; }
+  main { max-width: 1200px; margin: 0 auto; padding: 24px 28px 48px; display: grid; gap: 20px; }
+  .card { background: var(--card); border: 1px solid var(--line); border-radius: 10px; padding: 18px 20px; }
+  h2 { font-size: 15px; margin: 0 0 14px; }
+  .stats { display: grid; grid-template-columns: repeat(auto-fit, minmax(220px, 1fr)); gap: 20px; }
+  .stat .label { color: var(--muted); font-size: 13px; }
+  .stat .value { font-size: 26px; font-weight: 650; margin-top: 6px; font-variant-numeric: tabular-nums; }
+  .stat .sub { margin-top: 6px; font-size: 12.5px; color: var(--muted); }
+  .ok { color: var(--green); } .bad { color: var(--red); }
+  .two { display: grid; grid-template-columns: minmax(300px, 420px) 1fr; gap: 20px; }
+  @media (max-width: 860px) { .two { grid-template-columns: 1fr; } }
+  form .field { display: grid; gap: 6px; margin-bottom: 12px; }
+  form .field > span { font-size: 12.5px; color: var(--muted); }
+  input, select { font: inherit; padding: 8px 10px; border: 1px solid var(--line); border-radius: 7px;
+                  background: #fff; color: var(--text); width: 100%; }
+  input:focus, select:focus { outline: 2px solid #c7d4fb; border-color: var(--primary); }
+  header input { width: 200px; }
+  .row { display: flex; gap: 8px; }
+  button { font: inherit; border-radius: 7px; border: 1px solid var(--line); background: #fff; color: var(--text);
+           padding: 8px 12px; cursor: pointer; white-space: nowrap; }
+  button:hover:not(:disabled) { background: #f3f4f6; }
+  button:disabled { opacity: .45; cursor: not-allowed; }
+  button.primary { background: var(--primary); border-color: var(--primary); color: #fff; }
+  button.primary:hover:not(:disabled) { background: var(--primary-hover); }
+  button.small { padding: 5px 9px; font-size: 12.5px; }
+  .actions-row { display: flex; gap: 8px; flex-wrap: wrap; margin-top: 4px; }
+  .hint { color: var(--muted); font-size: 12.5px; line-height: 1.5; margin: 12px 0 0; }
+  .hint code { background: var(--gray-bg); padding: 1px 5px; border-radius: 4px; }
+  .card-head { display: flex; align-items: center; justify-content: space-between; gap: 12px; margin-bottom: 12px; }
+  .card-head h2 { margin: 0; }
+  .muted { color: var(--muted); font-size: 12.5px; }
+  #log { list-style: none; margin: 0; padding: 0; max-height: 330px; overflow: auto; font-size: 12.5px; }
+  #log li { display: grid; grid-template-columns: 62px 1fr auto; gap: 10px; padding: 7px 0; border-bottom: 1px solid var(--line); }
+  #log .method { font-family: ui-monospace, Consolas, monospace; font-weight: 600; }
+  #log .path { font-family: ui-monospace, Consolas, monospace; word-break: break-all; }
+  #log .detail { grid-column: 2 / 4; color: var(--muted); }
+  .code { font-family: ui-monospace, Consolas, monospace; font-weight: 600; }
+  .code.s2 { color: var(--green); } .code.s4, .code.s0 { color: var(--red); } .code.s5 { color: var(--red); }
+  .tag { display: inline-block; font-size: 11px; padding: 1px 6px; border-radius: 4px; background: var(--purple-bg); color: var(--purple); margin-left: 6px; }
+  table { width: 100%; border-collapse: collapse; font-variant-numeric: tabular-nums; }
+  th { text-align: left; font-size: 12px; font-weight: 600; color: var(--muted); padding: 8px 10px; border-bottom: 1px solid var(--line); }
+  td { padding: 10px; border-bottom: 1px solid var(--line); vertical-align: middle; }
+  td.num, th.num { text-align: right; }
+  .mono { font-family: ui-monospace, Consolas, monospace; font-size: 12.5px; }
+  .badge { display: inline-flex; align-items: center; gap: 6px; padding: 3px 9px; border-radius: 999px; font-size: 12px; font-weight: 600; }
+  .badge::before { content: ""; width: 6px; height: 6px; border-radius: 50%; background: currentColor; }
+  .b-CREATED { background: var(--gray-bg); color: var(--gray); }
+  .b-PENDING { background: var(--amber-bg); color: var(--amber); }
+  .b-PENDING::before { animation: pulse 1.2s infinite; }
+  .b-AUTHORIZED { background: var(--blue-bg); color: var(--blue); }
+  .b-CAPTURED { background: var(--green-bg); color: var(--green); }
+  .b-PARTIALLY_REFUNDED, .b-REFUNDED { background: var(--purple-bg); color: var(--purple); }
+  .b-FAILED { background: var(--red-bg); color: var(--red); }
+  @keyframes pulse { 50% { opacity: .2; } }
+  .reason { display: block; color: var(--muted); font-size: 12px; margin-top: 4px; }
+  .empty { text-align: center; color: var(--muted); padding: 30px 0; }
+  .table-wrap { overflow-x: auto; }
+  dialog { border: 1px solid var(--line); border-radius: 10px; padding: 20px; width: min(380px, 92vw); }
+  dialog::backdrop { background: rgba(15, 18, 25, .35); }
+  #toast { position: fixed; bottom: 22px; left: 50%; transform: translateX(-50%) translateY(20px); opacity: 0;
+           background: #16181d; color: #fff; padding: 10px 16px; border-radius: 8px; font-size: 13.5px;
+           transition: all .2s; pointer-events: none; max-width: 90vw; }
+  #toast.show { opacity: 1; transform: translateX(-50%) translateY(0); }
+  #toast.error { background: var(--red); }
+</style>
+</head>
+<body>
+<header>
+  <div class="brand">PayGate <span>Merchant Dashboard</span></div>
+  <label>API key <input id="apiKey" value="key_test_demo_123" autocomplete="off"></label>
+</header>
+
+<main>
+  <section class="stats">
+    <div class="card stat">
+      <div class="label">Payable balance (from ledger)</div>
+      <div class="value" id="balance">–</div>
+      <div class="sub" id="ledger">&nbsp;</div>
+    </div>
+    <div class="card stat">
+      <div class="label">Captured volume</div>
+      <div class="value" id="volume">₹0.00</div>
+      <div class="sub">Payments created in this browser</div>
+    </div>
+    <div class="card stat">
+      <div class="label">Payments</div>
+      <div class="value" id="count">0</div>
+      <div class="sub" id="statusSummary">&nbsp;</div>
+    </div>
+  </section>
+
+  <section class="two">
+    <div class="card">
+      <h2>New payment</h2>
+      <form id="payForm">
+        <label class="field"><span>Amount (₹)</span>
+          <input id="amount" type="number" min="1" step="0.01" value="500" required></label>
+        <label class="field"><span>Customer reference</span>
+          <input id="customerRef" maxlength="64"></label>
+        <label class="field"><span>Card (mock bank behaviour)</span>
+          <select id="token">
+            <option value="tok_success">tok_success – approved</option>
+            <option value="tok_declined">tok_declined – insufficient funds</option>
+            <option value="tok_timeout">tok_timeout – bank deducts money, then times out</option>
+            <option value="tok_lost">tok_lost – request never reaches the bank</option>
+          </select></label>
+        <label class="field"><span>Idempotency-Key</span>
+          <div class="row"><input id="idemKey" maxlength="64" required>
+            <button type="button" id="newKey" title="Generate a new key">New</button></div></label>
+        <div class="actions-row">
+          <button class="primary" type="submit" id="createBtn">Create payment</button>
+          <button type="button" id="resendBtn" disabled title="Send the last request again with the same key">Resend last request</button>
+        </div>
+      </form>
+      <p class="hint">
+        <b>Resend last request</b> repeats the previous call with the same Idempotency-Key. The gateway returns
+        the original payment instead of charging again.<br>
+        <code>tok_timeout</code> payments stay <b>PENDING</b> until the reconciliation job resolves them (about 30–45s).
+      </p>
+    </div>
+
+    <div class="card">
+      <div class="card-head">
+        <h2>API activity</h2>
+        <button class="small" id="clearLog">Clear</button>
+      </div>
+      <ol id="log"><li class="empty" style="display:block">Requests you make will appear here.</li></ol>
+    </div>
+  </section>
+
+  <section class="card">
+    <div class="card-head">
+      <h2>Payments</h2>
+      <div class="row" style="align-items:center">
+        <span class="muted" id="refreshNote">Auto-refreshing every 3s</span>
+        <button class="small" id="forget">Clear list</button>
+      </div>
+    </div>
+    <div class="table-wrap">
+      <table>
+        <thead>
+          <tr>
+            <th>Payment</th><th class="num">Amount</th><th>Status</th><th class="num">Fee</th>
+            <th class="num">Refunded</th><th>Bank ref</th><th>Created</th><th>Actions</th>
+          </tr>
+        </thead>
+        <tbody id="rows"></tbody>
+      </table>
+      <div class="empty" id="empty">No payments yet. Create one above.</div>
+    </div>
+  </section>
+</main>
+
+<dialog id="refundDialog">
+  <form id="refundForm" method="dialog">
+    <h2>Refund payment</h2>
+    <p class="muted" id="refundInfo"></p>
+    <label class="field"><span>Amount (₹)</span>
+      <input id="refundAmount" type="number" min="0.01" step="0.01" required></label>
+    <label class="field"><span>Idempotency-Key</span>
+      <input id="refundKey" maxlength="64" required></label>
+    <div class="actions-row">
+      <button class="primary" type="submit" value="ok">Refund</button>
+      <button type="button" id="refundCancel">Cancel</button>
+    </div>
+  </form>
+</dialog>
+
+<div id="toast"></div>
+
+<script>
+(() => {
+  const $ = (s) => document.querySelector(s);
+  const STORE_KEY = "paygate.paymentIds";
+  const POLL_MS = 3000;
+
+  let paymentIds = loadIds();
+  const payments = {};
+  let lastRequest = null;
+  let refundTarget = null;
+
+  // ---------- helpers
+  function loadIds() {
+    try { return JSON.parse(localStorage.getItem(STORE_KEY)) || []; } catch { return []; }
+  }
+  function saveIds() {
+    try { localStorage.setItem(STORE_KEY, JSON.stringify(paymentIds)); } catch { /* storage unavailable */ }
+  }
+  function randomId() {
+    if (window.crypto && crypto.randomUUID) return crypto.randomUUID().slice(0, 8);
+    return Math.random().toString(16).slice(2, 10);
+  }
+  const newKey = (prefix) => `${prefix}-${randomId()}`;
+  const rupees = (paise) => "₹" + (paise / 100).toLocaleString("en-IN", { minimumFractionDigits: 2, maximumFractionDigits: 2 });
+  const toPaise = (value) => Math.round(parseFloat(value) * 100);
+  const shortId = (id) => id.slice(0, 8) + "…";
+  const timeOf = (iso) => new Date(iso).toLocaleTimeString("en-IN", { hour: "2-digit", minute: "2-digit", second: "2-digit" });
+
+  let toastTimer;
+  function toast(message, isError = false) {
+    const el = $("#toast");
+    el.textContent = message;
+    el.className = "show" + (isError ? " error" : "");
+    clearTimeout(toastTimer);
+    toastTimer = setTimeout(() => (el.className = ""), 3500);
+  }
+
+  // ---------- API
+  async function api(method, path, { body, idemKey, silent = false } = {}) {
+    const headers = { "X-Api-Key": $("#apiKey").value.trim() };
+    if (body) headers["Content-Type"] = "application/json";
+    if (idemKey) headers["Idempotency-Key"] = idemKey;
+
+    const started = performance.now();
+    let res;
+    try {
+      res = await fetch(path, { method, headers, body: body ? JSON.stringify(body) : undefined });
+    } catch (e) {
+      if (!silent) addLog(method, path, 0, "Network error: is the app running on :8080?", false, 0);
+      throw new Error("Cannot reach the gateway");
+    }
+    const text = await res.text();
+    let data = null;
+    try { data = text ? JSON.parse(text) : null; } catch { data = text; }
+    const replayed = res.headers.get("Idempotent-Replayed") === "true";
+    const ms = Math.round(performance.now() - started);
+
+    if (!silent) addLog(method, path, res.status, describe(data, res.ok), replayed, ms);
+    if (!res.ok) {
+      const err = new Error((data && data.detail) || `HTTP ${res.status}`);
+      err.status = res.status;
+      throw err;
+    }
+    return { data, replayed };
+  }
+
+  function describe(data, ok) {
+    if (!data || typeof data !== "object") return ok ? "OK" : String(data || "");
+    if (!ok) return data.detail || data.title || "Error";
+    if (data.paymentStatus) return `refund ${rupees(data.amount)} · payment ${data.paymentStatus}`;
+    if (data.status) return `${data.status}${data.failureReason ? " · " + data.failureReason : ""}`;
+    if ("payableBalance" in data) return `balance ${rupees(data.payableBalance)}`;
+    return "OK";
+  }
+
+  function addLog(method, path, status, detail, replayed, ms) {
+    const log = $("#log");
+    const empty = log.querySelector(".empty");
+    if (empty) empty.remove();
+
+    const li = document.createElement("li");
+    const m = document.createElement("span"); m.className = "method"; m.textContent = method;
+    const p = document.createElement("span"); p.className = "path"; p.textContent = path;
+    const right = document.createElement("span");
+    const code = document.createElement("span");
+    code.className = "code s" + String(status).charAt(0);
+    code.textContent = status || "ERR";
+    right.append(code);
+    if (replayed) { const tag = document.createElement("span"); tag.className = "tag"; tag.textContent = "replayed"; right.append(tag); }
+    const d = document.createElement("span"); d.className = "detail"; d.textContent = `${detail}${ms ? " · " + ms + " ms" : ""}`;
+    li.append(m, p, right, d);
+    log.prepend(li);
+    while (log.children.length > 60) log.lastChild.remove();
+  }
+
+  // ---------- rendering
+  function render() {
+    const tbody = $("#rows");
+    tbody.replaceChildren();
+    const list = paymentIds.map((id) => payments[id]).filter(Boolean)
+      .sort((a, b) => new Date(b.createdAt) - new Date(a.createdAt));
+
+    $("#empty").style.display = list.length ? "none" : "block";
+
+    for (const p of list) {
+      const tr = document.createElement("tr");
+
+      const idCell = cell("");
+      const idSpan = document.createElement("span");
+      idSpan.className = "mono"; idSpan.textContent = shortId(p.id); idSpan.title = p.id;
+      idCell.append(idSpan);
+      if (p.customerReference) { const r = document.createElement("span"); r.className = "reason"; r.textContent = p.customerReference; idCell.append(r); }
+
+      const statusCell = cell("");
+      const badge = document.createElement("span");
+      badge.className = "badge b-" + p.status;
+      badge.textContent = p.status.replace("_", " ");
+      statusCell.append(badge);
+      if (p.failureReason) { const r = document.createElement("span"); r.className = "reason"; r.textContent = p.failureReason; statusCell.append(r); }
+
+      const actions = cell("");
+      actions.append(
+        actionButton("Capture", p.status === "AUTHORIZED", () => capture(p)),
+        document.createTextNode(" "),
+        actionButton("Refund", p.status === "CAPTURED" || p.status === "PARTIALLY_REFUNDED", () => openRefund(p)),
+        document.createTextNode(" "),
+        actionButton("Copy ID", true, () => copyId(p.id))
+      );
+
+      tr.append(
+        idCell,
+        cell(rupees(p.amount), "num"),
+        statusCell,
+        cell(p.fee ? rupees(p.fee) : "–", "num"),
+        cell(p.refundedAmount ? rupees(p.refundedAmount) : "–", "num"),
+        cell(p.bankReference || "–", "mono"),
+        cell(timeOf(p.createdAt)),
+        actions
+      );
+      tbody.append(tr);
+    }
+
+    // summary cards
+    $("#count").textContent = list.length;
+    const captured = list.filter((p) => ["CAPTURED", "PARTIALLY_REFUNDED", "REFUNDED"].includes(p.status))
+      .reduce((sum, p) => sum + p.amount, 0);
+    $("#volume").textContent = rupees(captured);
+    const counts = {};
+    list.forEach((p) => (counts[p.status] = (counts[p.status] || 0) + 1));
+    $("#statusSummary").textContent = Object.entries(counts).map(([s, n]) => `${n} ${s.toLowerCase().replace("_", " ")}`).join(" · ") || "\u00a0";
+  }
+
+  function cell(text, cls) {
+    const td = document.createElement("td");
+    if (cls) td.className = cls;
+    td.textContent = text;
+    return td;
+  }
+
+  function actionButton(label, enabled, onClick) {
+    const b = document.createElement("button");
+    b.className = "small"; b.type = "button"; b.textContent = label; b.disabled = !enabled;
+    b.addEventListener("click", onClick);
+    return b;
+  }
+
+  // ---------- actions
+  function track(payment) {
+    payments[payment.id] = payment;
+    if (!paymentIds.includes(payment.id)) { paymentIds.push(payment.id); saveIds(); }
+    render();
+  }
+
+  async function sendPayment(request) {
+    $("#createBtn").disabled = true;
+    try {
+      const { data, replayed } = await api("POST", "/v1/payments", { body: request.body, idemKey: request.key });
+      track(data);
+      if (replayed) toast("Same Idempotency-Key: original payment returned, customer not charged again");
+      else toast(`Payment ${data.status.toLowerCase()}` + (data.status === "PENDING" ? ": waiting for the bank" : ""), data.status === "FAILED");
+      refreshBalance();
+      return true;
+    } catch (e) {
+      toast(e.message, true);
+      return false;
+    } finally {
+      $("#createBtn").disabled = false;
+    }
+  }
+
+  $("#payForm").addEventListener("submit", async (event) => {
+    event.preventDefault();
+    const request = {
+      key: $("#idemKey").value.trim(),
+      body: {
+        amount: toPaise($("#amount").value),
+        currency: "INR",
+        customerReference: $("#customerRef").value.trim() || null,
+        paymentToken: $("#token").value,
+      },
+    };
+    const ok = await sendPayment(request);
+    if (ok) {
+      lastRequest = request;
+      $("#resendBtn").disabled = false;
+      resetForm();
+    }
+  });
+
+  $("#resendBtn").addEventListener("click", () => lastRequest && sendPayment(lastRequest));
+  $("#newKey").addEventListener("click", () => ($("#idemKey").value = newKey("order")));
+
+  function resetForm() {
+    const ref = "order-" + Math.floor(1000 + Math.random() * 9000);
+    $("#customerRef").value = ref;
+    $("#idemKey").value = newKey("order");
+  }
+
+  async function capture(p) {
+    try {
+      const { data } = await api("POST", `/v1/payments/${p.id}/capture`);
+      track(data);
+      toast(`Captured ${rupees(data.amount)} · fee ${rupees(data.fee)}`);
+      refreshBalance();
+    } catch (e) { toast(e.message, true); }
+  }
+
+  function openRefund(p) {
+    refundTarget = p;
+    const refundable = p.amount - p.refundedAmount;
+    $("#refundInfo").textContent = `Payment ${shortId(p.id)} · refundable ${rupees(refundable)}`;
+    $("#refundAmount").value = (refundable / 100).toFixed(2);
+    $("#refundAmount").max = (refundable / 100).toFixed(2);
+    $("#refundKey").value = newKey("refund");
+    $("#refundDialog").showModal();
+  }
+
+  $("#refundCancel").addEventListener("click", () => $("#refundDialog").close());
+  $("#refundForm").addEventListener("submit", async (event) => {
+    event.preventDefault();
+    const p = refundTarget;
+    if (!p) return;
+    try {
+      const { data, replayed } = await api("POST", `/v1/payments/${p.id}/refunds`, {
+        body: { amount: toPaise($("#refundAmount").value) },
+        idemKey: $("#refundKey").value.trim(),
+      });
+      $("#refundDialog").close();
+      toast(replayed ? "Same Idempotency-Key: original refund returned" : `Refunded ${rupees(data.amount)}`);
+      await refreshPayment(p.id);
+      refreshBalance();
+    } catch (e) { toast(e.message, true); }
+  });
+
+  async function copyId(id) {
+    try { await navigator.clipboard.writeText(id); toast("Payment ID copied"); }
+    catch { toast(id); }
+  }
+
+  $("#clearLog").addEventListener("click", () => $("#log").replaceChildren());
+  $("#forget").addEventListener("click", () => {
+    paymentIds = []; saveIds();
+    Object.keys(payments).forEach((k) => delete payments[k]);
+    render();
+  });
+
+  // ---------- polling
+  async function refreshPayment(id) {
+    try {
+      const { data } = await api("GET", `/v1/payments/${id}`, { silent: true });
+      const before = payments[id] && payments[id].status;
+      payments[id] = data;
+      if (before && before !== data.status) {
+        addLog("EVENT", shortId(id), 200, `${before} → ${data.status}`, false, 0);
+        if (before === "PENDING") toast(`Reconciliation: payment ${shortId(id)} is now ${data.status}`);
+      }
+    } catch (e) {
+      if (e.status === 404 || e.status === 401) { /* other merchant or deleted: keep last known state */ }
+    }
+  }
+
+  async function refreshBalance() {
+    try {
+      const { data } = await api("GET", "/v1/merchants/me/balance", { silent: true });
+      $("#balance").textContent = rupees(data.payableBalance);
+      const ledger = $("#ledger");
+      ledger.textContent = data.ledgerBalanced ? "✓ Ledger balanced (debits = credits)" : "✗ Ledger NOT balanced";
+      ledger.className = "sub " + (data.ledgerBalanced ? "ok" : "bad");
+    } catch (e) {
+      $("#balance").textContent = "–";
+      $("#ledger").textContent = e.status === 401 ? "Invalid API key" : "Gateway not reachable";
+      $("#ledger").className = "sub bad";
+    }
+  }
+
+  async function poll() {
+    if (!document.hidden) {
+      await Promise.all(paymentIds.map(refreshPayment));
+      render();
+      await refreshBalance();
+    }
+    setTimeout(poll, POLL_MS);
+  }
+
+  $("#apiKey").addEventListener("change", refreshBalance);
+
+  resetForm();
+  render();
+  poll();
+})();
+</script>
+</body>

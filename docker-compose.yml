@@ -1,0 +1,22 @@
+services:
+  postgres:
+    image: postgres:17
+    container_name: pg-gateway-db
+    environment:
+      POSTGRES_DB: gateway
+      POSTGRES_USER: gateway
+      POSTGRES_PASSWORD: gateway
+    ports:
+      - "15432:5432"
+    volumes:
+      - pgdata:/var/lib/postgresql/data
+
+  # Single-node Kafka in KRaft mode (no Zookeeper). Listens on localhost:9092.
+  kafka:
+    image: apache/kafka:latest
+    container_name: pg-gateway-kafka
+    ports:
+      - "9092:9092"
+
+volumes:
+  pgdata:
