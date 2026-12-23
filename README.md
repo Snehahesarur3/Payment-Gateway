@@ -1,5 +1,9 @@
 # Payment Gateway (Razorpay-style)
 
+<img width="959" alt="Merchant dashboard" src="https://github.com/user-attachments/assets/4853714f-f358-44ea-9600-cc2a52bde6ed" />
+
+<img width="959" alt="Payment lifecycle" src="https://github.com/user-attachments/assets/62ed855c-d5dd-4642-8a2e-571aca476db9" />
+
 A payment gateway backend built with **Java 21, Spring Boot 4, PostgreSQL and Kafka**, focused on the two guarantees real gateways care about:
 
 1. **Never charge a customer twice** (idempotency keys, row locks, DB constraints)
